@@ -17,9 +17,24 @@ declare global {
             client_id: string;
             callback: (response: { credential?: string }) => void;
             auto_select?: boolean;
+            use_fedcm_for_prompt?: boolean;
+            use_fedcm_for_button?: boolean;
+            itp_support?: boolean;
+            context?: "signin" | "signup" | "use";
           }) => void;
           prompt: () => void;
           disableAutoSelect: () => void;
+          renderButton: (
+            parent: HTMLElement,
+            options: {
+              type?: "standard" | "icon";
+              theme?: "outline" | "filled_blue" | "filled_black";
+              size?: "large" | "medium" | "small";
+              text?: "signin_with" | "signup_with" | "continue_with" | "signin";
+              shape?: "rectangular" | "pill" | "circle" | "square";
+              width?: number;
+            }
+          ) => void;
         };
         oauth2?: {
           initTokenClient: (config: {
@@ -168,7 +183,8 @@ export async function signInWithGoogleOAuth(clientId: string): Promise<GoogleUse
 
 export async function initGoogleOneTap(
   clientId: string,
-  onCredential: (profile: GoogleUserProfile) => void
+  onCredential: (profile: GoogleUserProfile) => void,
+  context: "signin" | "signup" | "use" = "signin"
 ): Promise<void> {
   await loadGoogleIdentityScript();
   const gisId = window.google?.accounts?.id;
@@ -176,6 +192,10 @@ export async function initGoogleOneTap(
   gisId.initialize({
     client_id: clientId,
     auto_select: false,
+    use_fedcm_for_prompt: true,
+    use_fedcm_for_button: true,
+    itp_support: true,
+    context,
     callback: (response) => {
       if (!response.credential) return;
       const payload = decodeJwtPayload(response.credential);
@@ -192,4 +212,24 @@ export async function initGoogleOneTap(
     },
   });
   gisId.prompt();
+}
+
+export async function renderGoogleButton(
+  container: HTMLElement,
+  clientId: string,
+  onCredential: (profile: GoogleUserProfile) => void,
+  isSignUp: boolean
+): Promise<void> {
+  await initGoogleOneTap(clientId, onCredential, isSignUp ? "signup" : "signin");
+  const gisId = window.google?.accounts?.id;
+  if (!gisId) return;
+  container.innerHTML = "";
+  gisId.renderButton(container, {
+    type: "standard",
+    theme: "outline",
+    size: "large",
+    text: isSignUp ? "signup_with" : "signin_with",
+    shape: "rectangular",
+    width: container.clientWidth || 360,
+  });
 }
