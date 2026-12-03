@@ -152,12 +152,14 @@ export async function sendDiagnosticReportEmail(params: {
     openedPrintTab = true;
   }
 
-  // If no automated EmailJS backend is configured, also trigger the user's device email app (mailto)
+  // If no automated EmailJS backend is configured, open mail client in a new tab/handler without navigating away
   let openedMailClient = false;
   if (!sentViaEmail) {
     const mailtoUrl = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(reportText)}`;
     const link = document.createElement("a");
     link.href = mailtoUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
     link.style.display = "none";
     document.body.appendChild(link);
     link.click();
