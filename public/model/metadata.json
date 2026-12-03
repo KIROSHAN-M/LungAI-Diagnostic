@@ -1,0 +1,9 @@
+{
+  "classes": [
+    "Normal",
+    "Pneumonia",
+    "COVID-19"
+  ],
+  "inputSize": 224,
+  "preprocessing": "trim_border_central_p2_p98_minus1_to_1"
+}
