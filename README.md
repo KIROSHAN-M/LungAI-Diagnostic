@@ -2,6 +2,8 @@
 ![AI](https://img.shields.io/badge/AI-DeepLearning-red?style=for-the-badge\&logo=tensorflow)
 ![Status](https://img.shields.io/badge/Status-Active-brightgreen?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)
+.
+
 
 # 🫁 LungAI Diagnostics
 
