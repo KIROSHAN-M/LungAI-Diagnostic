@@ -168,6 +168,13 @@ npm run dev
 
 ---
 
+## 👥 Contributors
+
+- [@KIROSHAN-M](https://github.com/KIROSHAN-M)
+- [@Harshitha-154](https://github.com/Harshitha-154)
+
+---
+
 ## ⭐ Support
 
 If you like this project:
