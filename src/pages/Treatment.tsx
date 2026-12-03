@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { AnalysisData } from "@/components/AnalysisResults";
 import PageOverlayAnimation from "@/components/PageOverlayAnimation";
 import { generateLocalTreatmentPlan, TreatmentPlan } from "@/lib/treatmentPlanner";
+import { sendDiagnosticReportEmail } from "@/lib/reportEmail";
 import { playClick, playSuccess, playError, playNavigate, playHeartbeat } from "@/hooks/useSoundEffects";
 import { supabase } from "@/integrations/supabase/client";
 import bgTreatment from "@/assets/bg-treatment.jpg";
@@ -17,6 +18,7 @@ const Treatment = () => {
   const [loading, setLoading] = useState(true);
   const [showEmailPrompt, setShowEmailPrompt] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  const [emailStatusMessage, setEmailStatusMessage] = useState("Report generated and opened in a new tab!");
   const [sendingEmail, setSendingEmail] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
 
@@ -61,66 +63,30 @@ const Treatment = () => {
   };
 
   const handleSendReport = async () => {
-    if (!results || !plan) return;
+    if (!results || !plan || !userEmail) return;
     playClick();
     setSendingEmail(true);
     try {
       const patientData = JSON.parse(sessionStorage.getItem("patientData") || "{}");
-      const patientName = patientData?.fullName || "Patient";
-      const topConditionsHtml = results.conditions
-        ?.filter((c) => c.confidence > 20)
-        .map(
-          (c) =>
-            `<tr><td style="padding:8px;border-bottom:1px solid #eee;font-weight:600">${c.name}</td><td style="padding:8px;border-bottom:1px solid #eee">${c.confidence}%</td><td style="padding:8px;border-bottom:1px solid #eee">${c.severity}</td></tr>`
-        )
-        .join("") || "";
-      const medsHtml = plan.medications
-        .map(
-          (m) =>
-            `<tr><td style="padding:8px;border-bottom:1px solid #eee;font-weight:600">${m.name}</td><td style="padding:8px;border-bottom:1px solid #eee">${m.instruction}</td><td style="padding:8px;border-bottom:1px solid #eee">${m.frequency}</td><td style="padding:8px;border-bottom:1px solid #eee">${m.duration}</td></tr>`
-        )
-        .join("");
-      const listHtml = (items: string[]) =>
-        items.map((x) => `<li style="margin:4px 0">${x}</li>`).join("");
+      const sendRes = await sendDiagnosticReportEmail({
+        email: userEmail,
+        patientData,
+        analysisResults: results,
+        treatmentPlan: plan,
+      });
 
-      const reportHtml = `
-      <div style="font-family:'Helvetica Neue',Arial,sans-serif;max-width:640px;margin:0 auto;background:#fff">
-        <div style="background:linear-gradient(135deg,#3366cc,#6644bb);padding:32px;text-align:center;border-radius:12px 12px 0 0">
-          <h1 style="color:#fff;margin:0;font-size:24px">LungAI Diagnostic Report</h1>
-          <p style="color:rgba(255,255,255,0.85);margin:8px 0 0;font-size:14px">AI-Powered Lung Disease Detection</p>
-        </div>
-        <div style="padding:24px;border:1px solid #e5e5e5;border-top:none;border-radius:0 0 12px 12px">
-          <p style="color:#333;font-size:15px">Patient: <strong>${patientName}</strong>${userEmail ? ` (${userEmail})` : ""}</p>
-          <h2 style="color:#3366cc;font-size:18px;border-bottom:2px solid #3366cc;padding-bottom:8px;margin-top:24px">Analysis Results</h2>
-          <p style="color:#555;font-size:13px;margin-bottom:4px"><strong>Overall:</strong> ${results.overallAssessment || "N/A"}</p>
-          <p style="color:#555;font-size:13px;margin-bottom:12px"><strong>Recommendation:</strong> ${results.recommendation || "N/A"}</p>
-          ${topConditionsHtml ? `<table style="width:100%;border-collapse:collapse;font-size:13px;color:#333"><thead><tr style="background:#f5f5f5"><th style="padding:8px;text-align:left">Condition</th><th style="padding:8px;text-align:left">Confidence</th><th style="padding:8px;text-align:left">Severity</th></tr></thead><tbody>${topConditionsHtml}</tbody></table>` : "<p style='color:#22c55e;font-weight:600'>No significant conditions detected</p>"}
-          <h2 style="color:#3366cc;font-size:18px;border-bottom:2px solid #3366cc;padding-bottom:8px;margin-top:24px">Medications</h2>
-          <table style="width:100%;border-collapse:collapse;font-size:13px;color:#333"><thead><tr style="background:#f5f5f5"><th style="padding:8px;text-align:left">Name</th><th style="padding:8px;text-align:left">Instruction</th><th style="padding:8px;text-align:left">Frequency</th><th style="padding:8px;text-align:left">Duration</th></tr></thead><tbody>${medsHtml}</tbody></table>
-          <h2 style="color:#3366cc;font-size:18px;border-bottom:2px solid #3366cc;padding-bottom:8px;margin-top:24px">Diet & Nutrition</h2>
-          <ul style="color:#555;font-size:13px;padding-left:20px">${listHtml(plan.diet)}</ul>
-          <h2 style="color:#3366cc;font-size:18px;border-bottom:2px solid #3366cc;padding-bottom:8px;margin-top:24px">Sleep & Rest</h2>
-          <ul style="color:#555;font-size:13px;padding-left:20px">${listHtml(plan.sleepRest)}</ul>
-          <h2 style="color:#3366cc;font-size:18px;border-bottom:2px solid #3366cc;padding-bottom:8px;margin-top:24px">Doctor's Recommendations</h2>
-          <ul style="color:#555;font-size:13px;padding-left:20px">${listHtml(plan.doctorRecommendations)}</ul>
-          <h2 style="color:#3366cc;font-size:18px;border-bottom:2px solid #3366cc;padding-bottom:8px;margin-top:24px">Lifestyle Tips</h2>
-          <ul style="color:#555;font-size:13px;padding-left:20px">${listHtml(plan.lifestyleTips)}</ul>
-        </div>
-      </div>`;
-
-      const reportWindow = window.open("", "_blank");
-      if (reportWindow) {
-        reportWindow.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>LungAI Report</title><style>body{margin:0;padding:20px;background:#f5f5f5}@media print{body{background:#fff;padding:0}}</style></head><body>${reportHtml}</body></html>`);
-        reportWindow.document.close();
-      }
+      const statusMsg = sendRes.sentViaEmail
+        ? `Report sent to ${userEmail} and opened in a new tab!`
+        : `Report opened in a new tab & email draft addressed to ${userEmail}!`;
+      setEmailStatusMessage(statusMsg);
       playSuccess();
       setEmailSent(true);
       setShowEmailPrompt(false);
-      toast.success("Report generated! You can print or save it from the new window.");
-    } catch (error) {
+      toast.success(statusMsg);
+    } catch (error: any) {
       console.error(error);
       playError();
-      toast.error("Failed to generate report. Please try again.");
+      toast.error(error?.message || "Failed to send report. Please try again.");
     } finally {
       setSendingEmail(false);
     }
@@ -221,14 +187,15 @@ const Treatment = () => {
                       <Mail className="w-5 h-5 text-primary" />
                     </div>
                     <div>
-                      <p className="font-bold text-foreground text-sm">Want to save this report?</p>
+                      <p className="font-bold text-foreground text-sm">Send this report to your email?</p>
+                      <p className="text-xs text-muted-foreground">{userEmail}</p>
                     </div>
                   </div>
                   <div className="flex gap-2">
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => { playClick(); setShowEmailPrompt(false); setEmailSent(true); }}
+                      onClick={() => { playClick(); setShowEmailPrompt(true); }}
                       className="rounded-lg text-xs"
                     >
                       No thanks
@@ -250,7 +217,7 @@ const Treatment = () => {
                   <div className="p-2 rounded-xl bg-success/10">
                     <Check className="w-4 h-4 text-success" />
                   </div>
-                  <p className="text-sm font-medium text-success">Report generated and opened in a new tab!</p>
+                  <p className="text-sm font-medium text-success">{emailStatusMessage}</p>
                 </div>
               )}
 

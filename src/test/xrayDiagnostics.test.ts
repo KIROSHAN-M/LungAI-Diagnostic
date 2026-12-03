@@ -3,6 +3,8 @@ import fs from "fs";
 import path from "path";
 import * as tf from "@tensorflow/tfjs";
 import { generateLocalTreatmentPlan } from "@/lib/treatmentPlanner";
+import { saveGoogleAccount, loadSavedGoogleAccounts, clearGoogleSession } from "@/lib/googleAuth";
+import { buildReportHtml } from "@/lib/reportEmail";
 import type { AnalysisData } from "@/components/AnalysisResults";
 
 describe("Treatment Planner", () => {
@@ -81,5 +83,32 @@ describe("TF.js Model Artifacts", () => {
     const sum = vals.reduce((a, b) => a + b, 0);
     expect(vals).toHaveLength(3);
     expect(sum).toBeCloseTo(1.0, 4);
+  });
+});
+
+describe("Google Account Storage & Report HTML", () => {
+  it("remembers device Google accounts deduplicated by email", () => {
+    localStorage.clear();
+    saveGoogleAccount({ email: "Doctor@Gmail.com", name: "Doctor", provider: "google" });
+    saveGoogleAccount({ email: "second@gmail.com", name: "Second", provider: "google" });
+    saveGoogleAccount({ email: "doctor@gmail.com", name: "Doctor Updated", provider: "google" });
+    const accounts = loadSavedGoogleAccounts();
+    expect(accounts.map((a) => a.email)).toEqual(["doctor@gmail.com", "second@gmail.com"]);
+    clearGoogleSession();
+    expect(localStorage.getItem("lungai-user-profile")).toBeNull();
+  });
+
+  it("builds diagnostic HTML report containing patient email and findings", () => {
+    const analysis: AnalysisData = {
+      imageValid: true,
+      conditions: [{ name: "Pneumonia", confidence: 91, severity: "Severe", findings: ["Consolidation"] }],
+      overallAssessment: "Pneumonia pattern detected",
+      recommendation: "Consult physician",
+    };
+    const plan = generateLocalTreatmentPlan(analysis);
+    const html = buildReportHtml({ fullName: "Kiroshan" }, analysis, plan, "kiroshan@gmail.com");
+    expect(html).toContain("kiroshan@gmail.com");
+    expect(html).toContain("Pneumonia");
+    expect(html).toContain("91%");
   });
 });

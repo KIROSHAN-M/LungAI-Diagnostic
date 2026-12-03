@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import PageOverlayAnimation from "@/components/PageOverlayAnimation";
+import { clearGoogleSession } from "@/lib/googleAuth";
 import { playClick, playType, playSuccess, playError, playNavigate } from "@/hooks/useSoundEffects";
 import bgPatient from "@/assets/bg-patient.jpg";
 
@@ -132,6 +133,7 @@ const PatientInfo = () => {
                 size="sm"
                 onClick={() => {
                   localStorage.removeItem("lungai-session");
+                  clearGoogleSession();
                   playClick();
                   navigate("/");
                 }}
