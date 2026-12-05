@@ -44,3 +44,33 @@
 <img width="1915" src="https://github.com/user-attachments/assets/8386e207-e9e1-4e0d-8c22-9dc9894f7153" />
 <img width="1899" src="https://github.com/user-attachments/assets/3be27c75-440e-4baf-81a7-55dde5e0c4e3" />
 <img width="1885" src="https://github.com/user-attachments/assets/dca60d62-8f04-4ea1-9d83-60a83e6cfca1" />
+<img width="1890" src="https://github.com/user-attachments/assets/00bd45a0-9323-49cb-9671-7580295fe822" />
+<img width="1894" src="https://github.com/user-attachments/assets/a80f2367-3bf6-453a-9715-c6f26f219bef" />
+<img width="1897" src="https://github.com/user-attachments/assets/61520d6a-8262-42b3-8b9c-73cbf8c0dd4f" />
+<img width="1896" src="https://github.com/user-attachments/assets/e8522df2-b5d1-404a-9d47-61cfab2cc162" />
+
+</p>
+
+---
+
+## 🚀 Features
+
+### 🌟 Smart & Interactive
+
+* 🧠 AI-powered disease detection
+* 📤 Drag & Drop X-ray upload
+* ⚡ Instant predictions
+* 📊 Advanced visual analytics
+* 🔒 Secure authentication (Supabase)
+* 🌐 Fully responsive design
+
+---
+
+## 🎯 Output Visualization
+
+💡 Designed to feel like a **real AI medical dashboard**
+
+### 📊 What Users See:
+
+* 🟢 Disease Probability Bar
+* 📈 Confidence Score Indicator
